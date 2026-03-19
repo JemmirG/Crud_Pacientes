@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Pacientes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ──────────────── TOKENS ──────────────── */
+    :root {
+      --ink:       #0f1923;
+      --ink-2:     #3a4a5a;
+      --ink-3:     #7a8a9a;
+      --surface:   #f4f6f8;
+      --card:      #ffffff;
+      --border:    #dde2e8;
+      --accent:    #1a6ef5;
+      --accent-d:  #1257cc;
+      --accent-bg: #eef3fe;
+      --success:   #0d9f6e;
+      --danger:    #e03c3c;
+      --warn:      #d97706;
+      --radius:    10px;
+      --shadow:    0 2px 12px rgba(0,0,0,.08);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+    }
+
+    /* ──────────────── RESET ──────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 15px; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ──────────────── LAYOUT ──────────────── */
+    .app          { display: flex; flex-direction: column; min-height: 100vh; }
+    .main-content { display: flex; flex: 1; }
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: var(--ink);
+      display: flex; flex-direction: column;
+      padding: 0;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .content { flex: 1; padding: 2rem; overflow-y: auto; }
+
+    /* ──────────────── SIDEBAR ──────────────── */
+    .sidebar-logo {
+      padding: 1.5rem 1.4rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-logo h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.3rem; color: #fff;
+      line-height: 1.2;
+    }
+    .sidebar-logo span { color: var(--accent); }
+    .sidebar-logo p { font-size: .72rem; color: var(--ink-3); margin-top: .2rem; }
+
+    .sidebar-nav { padding: 1rem .75rem; flex: 1; }
+    .nav-label { font-size: .65rem; font-weight: 600; letter-spacing: .1em; color: var(--ink-3); text-transform: uppercase; padding: .4rem .6rem; margin-bottom: .2rem; }
+    .nav-btn {
+      display: flex; align-items: center; gap: .6rem;
+      width: 100%; padding: .55rem .75rem;
+      border: none; background: none; color: rgba(255,255,255,.65);
+      font-family: inherit; font-size: .88rem; cursor: pointer;
+      border-radius: 7px; transition: all .15s; text-align: left;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .nav-btn.active { background: var(--accent); color: #fff; }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .sidebar-footer {
+      padding: 1rem .75rem;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .user-pill {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .6rem; border-radius: 8px;
+      background: rgba(255,255,255,.06);
+    }
+    .user-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); display: flex; align-items: center; justify-content: center;
+      font-size: .7rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .user-info p { font-size: .78rem; color: #fff; font-weight: 500; }
+    .user-info span { font-size: .68rem; color: var(--ink-3); }
+
+    #btn-logout {
+      margin-top: .5rem; width: 100%; padding: .45rem;
+      background: none; border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.5); font-family: inherit; font-size: .78rem;
+      border-radius: 6px; cursor: pointer; transition: all .15s;
+    }
+    #btn-logout:hover { background: rgba(224,60,60,.2); border-color: var(--danger); color: #fff; }
+
+    /* ──────────────── TOP BAR ──────────────── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .topbar h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem; color: var(--ink);
+    }
+    .topbar h2 span { color: var(--accent); }
+
+    /* ──────────────── CARDS ──────────────── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.4rem;
+      box-shadow: var(--shadow);
+    }
+
+    /* ──────────────── STATS ──────────────── */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { padding: 1.1rem 1.3rem; }
+    .stat-card .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; }
+    .stat-card .value { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--ink); line-height: 1; margin: .2rem 0; }
+    .stat-card .sub   { font-size: .75rem; color: var(--ink-3); }
+
+    /* ──────────────── TOOLBAR ──────────────── */
+    .toolbar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-wrap svg { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--ink-3); width: 15px; height: 15px; pointer-events: none; }
+    .search-input {
+      width: 100%; padding: .55rem .75rem .55rem 2.2rem;
+      border: 1px solid var(--border); border-radius: 7px;
+      background: var(--card); font-family: inherit; font-size: .88rem;
+      outline: none; color: var(--ink); transition: border-color .15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    /* ──────────────── BUTTONS ──────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .55rem 1.1rem; border: none; border-radius: 7px;
+      font-family: inherit; font-size: .88rem; font-weight: 500;
+      cursor: pointer; transition: all .15s; text-decoration: none;
+    }
+    .btn svg { width: 14px; height: 14px; }
+    .btn-primary  { background: var(--accent);  color: #fff; }
+    .btn-primary:hover  { background: var(--accent-d); }
+    .btn-outline  { background: var(--card); color: var(--ink-2); border: 1px solid var(--border); }
+    .btn-outline:hover  { border-color: var(--accent); color: var(--accent); }
+    .btn-danger   { background: var(--danger); color: #fff; }
+    .btn-danger:hover   { opacity: .88; }
+    .btn-success  { background: var(--success); color: #fff; }
+    .btn-sm { padding: .35rem .7rem; font-size: .8rem; }
+
+    /* ──────────────── TABLE ──────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left; font-size: .72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--ink-3); padding: .6rem 1rem;
+      border-bottom: 2px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface); }
+    tbody td { padding: .7rem 1rem; font-size: .88rem; vertical-align: middle; }
+
+    .badge {
+      display: inline-block; padding: .2rem .55rem;
+      border-radius: 99px; font-size: .7rem; font-weight: 600;
+    }
+    .badge-m { background: #dbeafe; color: #1d4ed8; }
+    .badge-f { background: #fce7f3; color: #9d174d; }
+    .badge-o { background: #f3f4f6; color: #374151; }
+
+    .avatar-sm {
+      width: 32px; height: 32px; border-radius: 50%;
+      object-fit: cover; background: var(--accent-bg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 600; color: var(--accent);
+      flex-shrink: 0;
+    }
+    .avatar-sm img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+    .patient-cell { display: flex; align-items: center; gap: .6rem; }
+    .patient-cell strong { display: block; font-weight: 500; font-size: .88rem; }
+    .patient-cell small  { color: var(--ink-3); font-size: .75rem; }
+
+    .action-btns { display: flex; gap: .4rem; }
+
+    /* ──────────────── PAGINATION ──────────────── */
+    .pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; flex-wrap: wrap; gap: .5rem; }
+    .pagination-info { font-size: .78rem; color: var(--ink-3); }
+    .page-btns { display: flex; gap: .25rem; }
+    .page-btn {
+      min-width: 30px; height: 30px; padding: 0 .5rem;
+      border: 1px solid var(--border); background: var(--card);
+      border-radius: 6px; font-size: .8rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ink-2); transition: all .15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ──────────────── MODAL ──────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(10,20,35,.55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 1rem;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--card); border-radius: 12px; box-shadow: var(--shadow-lg);
+      width: 100%; max-width: 640px; max-height: 90vh;
+      display: flex; flex-direction: column;
+      transform: translateY(16px); transition: transform .2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 1.2rem 1.4rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 1.15rem; }
+    .modal-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--ink-3); padding: .2rem; border-radius: 4px;
+      transition: color .1s;
+    }
+    .modal-close:hover { color: var(--ink); }
+    .modal-body { padding: 1.4rem; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 1rem 1.4rem; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: .6rem;
+    }
+
+    /* ──────────────── FORM ──────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: .3rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: .78rem; font-weight: 600; color: var(--ink-2); }
+    label .req { color: var(--danger); }
+    .form-control {
+      padding: .55rem .8rem; border: 1px solid var(--border); border-radius: 7px;
+      font-family: inherit; font-size: .88rem; color: var(--ink);
+      background: var(--card); outline: none; transition: border-color .15s;
+    }
+    .form-control:focus { border-color: var(--accent); }
+    .form-control.error { border-color: var(--danger); }
+    .field-error { font-size: .72rem; color: var(--danger); }
+    select.form-control { cursor: pointer; }
+
+    .foto-wrap { display: flex; align-items: center; gap: 1rem; }
+    .foto-preview {
+      width: 60px; height: 60px; border-radius: 50%;
+      object-fit: cover; background: var(--surface);
+      border: 2px solid var(--border); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; overflow: hidden;
+    }
+    .foto-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+    /* ──────────────── LOGIN ──────────────── */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--ink);
+      background-image: radial-gradient(ellipse at 20% 60%, rgba(26,110,245,.18) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, rgba(26,110,245,.1) 0%, transparent 55%);
+    }
+    .login-card {
+      background: var(--card); border-radius: 16px;
+      padding: 2.5rem 2rem; width: 360px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.3);
+    }
+    .login-card h1 {
+      font-family: 'DM Serif Display', serif; font-size: 1.8rem; margin-bottom: .25rem;
+    }
+    .login-card p { color: var(--ink-3); font-size: .85rem; margin-bottom: 1.6rem; }
+
+    /* ──────────────── TOAST ──────────────── */
+    #toast-container {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 2000;
+      display: flex; flex-direction: column; gap: .5rem;
+    }
+    .toast {
+      padding: .75rem 1.1rem; border-radius: 8px; font-size: .85rem;
+      box-shadow: var(--shadow-lg); min-width: 260px; max-width: 360px;
+      display: flex; align-items: center; gap: .6rem;
+      animation: slideIn .25s ease;
+    }
+    .toast-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+    .toast-error   { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+    .toast-info    { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ──────────────── CONFIRM DIALOG ──────────────── */
+    .confirm-btns { display: flex; gap: .6rem; justify-content: flex-end; margin-top: 1rem; }
+
+    /* ──────────────── EMPTY STATE ──────────────── */
+    .empty-state {
+      text-align: center; padding: 3rem 1rem;
+    }
+    .empty-state svg { width: 52px; height: 52px; color: var(--border); margin-bottom: .8rem; }
+    .empty-state h3 { font-family: 'DM Serif Display', serif; color: var(--ink-2); margin-bottom: .3rem; }
+    .empty-state p { font-size: .85rem; color: var(--ink-3); }
+
+    /* ──────────────── LOADING ──────────────── */
+    .spinner {
+      width: 18px; height: 18px; border: 2px solid currentColor;
+      border-right-color: transparent; border-radius: 50%;
+      animation: spin .6s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row td { text-align: center; padding: 2rem; color: var(--ink-3); }
+
+    /* ──────────────── RESPONSIVE ──────────────── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Bienvenido</h1>
+    <p>Sistema de Gestión de Pacientes</p>
+
+    <div class="form-group" style="margin-bottom:.9rem">
+      <label for="l-email">Correo electrónico</label>
+      <input id="l-email" type="email" class="form-control" placeholder="admin@crud.com" value="admin@crud.com" />
+    </div>
+    <div class="form-group" style="margin-bottom:1.2rem">
+      <label for="l-pass">Contraseña</label>
+      <input id="l-pass" type="password" class="form-control" placeholder="••••••••••" value="1234567890" />
+    </div>
+    <div id="login-error" style="font-size:.8rem;color:var(--danger);margin-bottom:.8rem;display:none"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="btn-login">
+      Ingresar
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div class="app" id="app-screen" style="display:none">
+  <div class="main-content">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <h1>Salud<span>+</span></h1>
+        <p>Gestión de Pacientes</p>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-label">Módulos</div>
+        <button class="nav-btn active" onclick="showSection('pacientes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Pacientes
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-avatar" id="user-initials">A</div>
+          <div class="user-info">
+            <p id="user-name">Administrador</p>
+            <span id="user-email">admin@crud.com</span>
+          </div>
+        </div>
+        <button id="btn-logout">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <!-- CONTENT -->
+    <main class="content" id="main-content">
+
+      <!-- Sección Pacientes -->
+      <section id="section-pacientes">
+        <div class="topbar">
+          <h2>Pacientes <span id="total-badge"></span></h2>
+          <button class="btn btn-primary" id="btn-nuevo-paciente">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nuevo paciente
+          </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+          <div class="card stat-card">
+            <div class="label">Total</div>
+            <div class="value" id="stat-total">—</div>
+            <div class="sub">pacientes registrados</div>
+          </div>
+          <div class="card stat-card">
+            <div class="label">Página actual</div>
+            <div class="value" id="stat-page">—</div>
+            <div class="sub">de <span id="stat-pages">—</span> páginas</div>
+          </div>
+          <div class="card stat-card">
+            <div class="label">Resultados</div>
+            <div class="value" id="stat-showing">—</div>
+            <div class="sub">por página</div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-input" class="search-input" placeholder="Buscar por nombre, correo o documento…" />
+          </div>
+          <button class="btn btn-outline" id="btn-refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Actualizar
+          </button>
+        </div>
+
+        <!-- Tabla -->
+        <div class="card" style="padding:0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Documento</th>
+                  <th>Género</th>
+                  <th>Ubicación</th>
+                  <th>Correo</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="patients-table-body">
+                <tr class="loading-row"><td colspan="6"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <div class="pagination" style="padding:1rem 1.2rem" id="pagination-wrap">
+            <div class="pagination-info" id="pagination-info"></div>
+            <div class="page-btns" id="page-btns"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════ MODAL PACIENTE ══════════════ -->
+<div class="modal-overlay" id="modal-paciente">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Nuevo paciente</h3>
+      <button class="modal-close" id="close-modal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="paciente-form" novalidate>
+        <div class="form-grid">
+
+          <!-- Foto -->
+          <div class="form-group full">
+            <label>Foto (opcional)</label>
+            <div class="foto-wrap">
+              <div class="foto-preview" id="foto-preview-wrap">📷</div>
+              <div>
+                <input type="file" id="foto-input" accept="image/*" style="display:none" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('foto-input').click()">Subir foto</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-remove-foto" style="display:none">Quitar foto</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tipo documento -->
+          <div class="form-group">
+            <label>Tipo de documento <span class="req">*</span></label>
+            <select id="f-tipo-doc" class="form-control"><option value="">Seleccionar…</option></select>
+            <span class="field-error" id="err-tipo-doc"></span>
+          </div>
+
+          <!-- Número documento -->
+          <div class="form-group">
+            <label>Número de documento <span class="req">*</span></label>
+            <input type="text" id="f-num-doc" class="form-control" placeholder="Ej: 1000200030" maxlength="20" />
+            <span class="field-error" id="err-num-doc"></span>
+          </div>
+
+          <!-- Nombre 1 -->
+          <div class="form-group">
+            <label>Primer nombre <span class="req">*</span></label>
+            <input type="text" id="f-nombre1" class="form-control" placeholder="Ej: Carlos" />
+            <span class="field-error" id="err-nombre1"></span>
+          </div>
+
+          <!-- Nombre 2 -->
+          <div class="form-group">
+            <label>Segundo nombre</label>
+            <input type="text" id="f-nombre2" class="form-control" placeholder="Opcional" />
+          </div>
+
+          <!-- Apellido 1 -->
+          <div class="form-group">
+            <label>Primer apellido <span class="req">*</span></label>
+            <input type="text" id="f-apellido1" class="form-control" placeholder="Ej: Ramírez" />
+            <span class="field-error" id="err-apellido1"></span>
+          </div>
+
+          <!-- Apellido 2 -->
+          <div class="form-group">
+            <label>Segundo apellido</label>
+            <input type="text" id="f-apellido2" class="form-control" placeholder="Opcional" />
+          </div>
+
+          <!-- Género -->
+          <div class="form-group">
+            <label>Género <span class="req">*</span></label>
+            <select id="f-genero" class="form-control"><option value="">Seleccionar…</option></select>
+            <span class="field-error" id="err-genero"></span>
+          </div>
+
+          <!-- Correo -->
+          <div class="form-group">
+            <label>Correo electrónico <span class="req">*</span></label>
+            <input type="email" id="f-correo" class="form-control" placeholder="paciente@email.com" />
+            <span class="field-error" id="err-correo"></span>
+          </div>
+
+          <!-- Departamento -->
+          <div class="form-group">
+            <label>Departamento <span class="req">*</span></label>
+            <select id="f-departamento" class="form-control"><option value="">Seleccionar…</option></select>
+            <span class="field-error" id="err-departamento"></span>
+          </div>
+
+          <!-- Municipio -->
+          <div class="form-group">
+            <label>Municipio <span class="req">*</span></label>
+            <select id="f-municipio" class="form-control" disabled><option value="">Seleccionar departamento…</option></select>
+            <span class="field-error" id="err-municipio"></span>
+          </div>
+
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="cancel-modal">Cancelar</button>
+      <button class="btn btn-primary" id="save-paciente">
+        <span id="save-spinner" style="display:none" class="spinner"></span>
+        Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MODAL CONFIRMAR ELIMINAR ══════════════ -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <h3>Confirmar eliminación</h3>
+      <button class="modal-close" onclick="closeConfirm()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-text">¿Está seguro de eliminar este paciente?</p>
+      <div class="confirm-btns">
+        <button class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
+        <button class="btn btn-danger" id="confirm-ok">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ══════════════ JS ══════════════ -->
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const API_BASE = 'http://localhost/crud-pacientes/backend/routes.php';
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let token        = localStorage.getItem('token') || null;
+let currentPage  = 1;
+let totalPages   = 1;
+let searchTimer  = null;
+let editingId    = null;
+let fotoBase64   = null;
+let catalogos    = {};
+let allMunicipios = [];
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (token) {
+    showApp();
+  }
+
+  // Login
+  document.getElementById('btn-login').addEventListener('click', doLogin);
+  document.getElementById('l-pass').addEventListener('keydown', e => e.key === 'Enter' && doLogin());
+
+  // Logout
+  document.getElementById('btn-logout').addEventListener('click', doLogout);
+
+  // Nuevo paciente
+  document.getElementById('btn-nuevo-paciente').addEventListener('click', openModalNew);
+  document.getElementById('close-modal').addEventListener('click', () => closeModal('modal-paciente'));
+document.getElementById('cancel-modal').addEventListener('click', () => closeModal('modal-paciente'));
+  document.getElementById('save-paciente').addEventListener('click', savePaciente);
+
+  // Búsqueda con debounce
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentPage = 1; loadPacientes(); }, 400);
+  });
+
+  // Refresh
+  document.getElementById('btn-refresh').addEventListener('click', () => loadPacientes());
+
+  // Foto
+  document.getElementById('foto-input').addEventListener('change', handleFoto);
+  document.getElementById('btn-remove-foto').addEventListener('click', removeFoto);
+
+  // Departamento → municipios
+  document.getElementById('f-departamento').addEventListener('change', filterMunicipios);
+});
+
+// ── AUTH ──────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const email    = document.getElementById('l-email').value.trim();
+  const password = document.getElementById('l-pass').value;
+  const errEl    = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  if (!email || !password) {
+    errEl.textContent = 'Completa todos los campos';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('btn-login');
+  btn.disabled = true;
+  btn.textContent = 'Ingresando…';
+
+  try {
+    const res  = await api('POST', 'login', { email, password }, false);
+    token = res.token;
+    localStorage.setItem('token', token);
+
+    document.getElementById('user-name').textContent  = res.user.nombre;
+    document.getElementById('user-email').textContent = res.user.email;
+    document.getElementById('user-initials').textContent = res.user.nombre.charAt(0).toUpperCase();
+
+    showApp();
+  } catch (e) {
+    errEl.textContent = e.message || 'Error al iniciar sesión';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Ingresar';
+  }
+}
+
+function doLogout() {
+  token = null;
+  localStorage.removeItem('token');
+  document.getElementById('app-screen').style.display   = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display   = 'flex';
+  loadCatalogos();
+  loadPacientes();
+}
+
+// ── CATÁLOGOS ─────────────────────────────────────────────────────────────
+async function loadCatalogos() {
+  try {
+    catalogos = await api('GET', 'catalogos');
+    allMunicipios = catalogos.municipios || [];
+    fillSelect('f-tipo-doc', catalogos.tiposDoc);
+    fillSelect('f-genero',   catalogos.generos);
+    fillSelect('f-departamento', catalogos.departamentos, 'Seleccionar departamento…');
+  } catch {
+    toast('No se pudieron cargar los catálogos', 'error');
+  }
+}
+
+function fillSelect(id, items, placeholder) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<option value="">${placeholder || 'Seleccionar…'}</option>`;
+  (items || []).forEach(i => {
+    const opt = document.createElement('option');
+    opt.value = i.id;
+    opt.textContent = i.nombre;
+    el.appendChild(opt);
+  });
+}
+
+function filterMunicipios() {
+  const deptoId = document.getElementById('f-departamento').value;
+  const el      = document.getElementById('f-municipio');
+  el.innerHTML  = '<option value="">Seleccionar municipio…</option>';
+  el.disabled   = !deptoId;
+
+  if (deptoId) {
+    allMunicipios
+      .filter(m => String(m.departamento_id) === String(deptoId))
+      .forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.nombre;
+        el.appendChild(opt);
+      });
+  }
+}
+
+// ── PACIENTES LIST ────────────────────────────────────────────────────────
+async function loadPacientes() {
+  const search = document.getElementById('search-input').value.trim();
+  const body   = document.getElementById('patients-table-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="6"><span class="spinner"></span></td></tr>';
+
+  try {
+    let url = `pacientes?page=${currentPage}&limit=10`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    const data = await api('GET', url);
+
+    document.getElementById('stat-total').textContent   = data.total;
+    document.getElementById('stat-page').textContent    = data.page;
+    document.getElementById('stat-pages').textContent   = data.total_pages;
+    document.getElementById('stat-showing').textContent = data.data.length;
+    document.getElementById('total-badge').textContent  = `(${data.total})`;
+    totalPages = data.total_pages;
+
+    renderTable(data.data);
+    renderPagination(data.page, data.total_pages, data.total, data.limit);
+  } catch (e) {
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--danger)">Error al cargar pacientes</td></tr>`;
+  }
+}
+
+function renderTable(rows) {
+  const body = document.getElementById('patients-table-body');
+
+  if (!rows.length) {
+    body.innerHTML = `
+      <tr><td colspan="6">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <h3>Sin resultados</h3>
+          <p>No se encontraron pacientes con ese criterio</p>
+        </div>
+      </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = rows.map(p => {
+    const fullName = `${p.nombre1} ${p.nombre2 || ''} ${p.apellido1} ${p.apellido2 || ''}`.trim().replace(/\s+/,' ');
+    const initials = (p.nombre1.charAt(0) + p.apellido1.charAt(0)).toUpperCase();
+    const avatarEl = p.foto
+      ? `<div class="avatar-sm"><img src="${escHtml(p.foto)}" alt="" /></div>`
+      : `<div class="avatar-sm">${initials}</div>`;
+    const badgeClass = p.genero === 'Masculino' ? 'badge-m' : p.genero === 'Femenino' ? 'badge-f' : 'badge-o';
+
+    return `
+      <tr>
+        <td>
+          <div class="patient-cell">
+            ${avatarEl}
+            <div>
+              <strong>${escHtml(fullName)}</strong>
+              <small>ID #${p.id}</small>
+            </div>
+          </div>
+        </td>
+        <td><small style="color:var(--ink-3)">${escHtml(p.tipo_documento)}</small><br/>${escHtml(p.numero_documento)}</td>
+        <td><span class="badge ${badgeClass}">${escHtml(p.genero)}</span></td>
+        <td><small>${escHtml(p.departamento)}</small><br/>${escHtml(p.municipio)}</td>
+        <td style="color:var(--ink-2)">${escHtml(p.correo)}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn btn-outline btn-sm" onclick="openModalEdit(${p.id})" title="Editar">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Editar
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDelete(${p.id}, '${escHtml(fullName)}')" title="Eliminar">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function renderPagination(page, pages, total, limit) {
+  const info = document.getElementById('pagination-info');
+  const btns = document.getElementById('page-btns');
+
+  const from = (page - 1) * limit + 1;
+  const to   = Math.min(page * limit, total);
+  info.textContent = total ? `Mostrando ${from}–${to} de ${total}` : '';
+
+  if (pages <= 1) { btns.innerHTML = ''; return; }
+
+  let html = `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="goPage(${page - 1})">‹</button>`;
+
+  for (let i = 1; i <= pages; i++) {
+    if (pages > 7 && Math.abs(i - page) > 2 && i !== 1 && i !== pages) {
+      if (i === 2 || i === pages - 1) html += `<span style="padding:0 .25rem;color:var(--ink-3)">…</span>`;
+      continue;
+    }
+    html += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+
+  html += `<button class="page-btn" ${page >= pages ? 'disabled' : ''} onclick="goPage(${page + 1})">›</button>`;
+  btns.innerHTML = html;
+}
+
+function goPage(p) {
+  currentPage = p;
+  loadPacientes();
+}
+
+// ── MODAL PACIENTE ────────────────────────────────────────────────────────
+function openModalNew() {
+  editingId = null;
+  fotoBase64 = null;
+  document.getElementById('modal-title').textContent = 'Nuevo paciente';
+  clearForm();
+  openModal('modal-paciente');
+}
+
+async function openModalEdit(id) {
+  editingId = id;
+  fotoBase64 = null;
+  document.getElementById('modal-title').textContent = 'Editar paciente';
+  clearForm();
+  openModal('modal-paciente');
+
+  try {
+    const p = await api('GET', `pacientes/${id}`);
+    setVal('f-tipo-doc',    p.tipo_documento_id);
+    setVal('f-num-doc',     p.numero_documento);
+    setVal('f-nombre1',     p.nombre1);
+    setVal('f-nombre2',     p.nombre2 || '');
+    setVal('f-apellido1',   p.apellido1);
+    setVal('f-apellido2',   p.apellido2 || '');
+    setVal('f-genero',      p.genero_id);
+    setVal('f-correo',      p.correo);
+
+    // Departamento y municipio
+    setVal('f-departamento', p.departamento_id);
+    filterMunicipios();
+    setTimeout(() => setVal('f-municipio', p.municipio_id), 0);
+
+    // Foto
+    if (p.foto) {
+      const pw = document.getElementById('foto-preview-wrap');
+      pw.innerHTML = `<img src="${escHtml(p.foto)}" alt="foto" />`;
+      document.getElementById('btn-remove-foto').style.display = 'inline-flex';
+    }
+  } catch {
+    toast('No se pudo cargar el paciente', 'error');
+    closeModal();
+  }
+}
+
+async function savePaciente() {
+  clearErrors();
+  const errors = validateClientSide();
+
+  if (Object.keys(errors).length) {
+    Object.entries(errors).forEach(([f, msg]) => showError(f, msg));
+    return;
+  }
+
+  const btn     = document.getElementById('save-paciente');
+  const spinner = document.getElementById('save-spinner');
+  btn.disabled  = true;
+  spinner.style.display = 'inline-block';
+
+  const body = {
+    tipo_documento_id: getVal('f-tipo-doc'),
+    numero_documento:  getVal('f-num-doc'),
+    nombre1:           getVal('f-nombre1').trim(),
+    nombre2:           getVal('f-nombre2').trim() || null,
+    apellido1:         getVal('f-apellido1').trim(),
+    apellido2:         getVal('f-apellido2').trim() || null,
+    genero_id:         getVal('f-genero'),
+    departamento_id:   getVal('f-departamento'),
+    municipio_id:      getVal('f-municipio'),
+    correo:            getVal('f-correo').trim(),
+    foto:              fotoBase64 || null,
+  };
+
+  try {
+    if (editingId) {
+      await api('PUT', `pacientes/${editingId}`, body);
+      toast('Paciente actualizado correctamente', 'success');
+    } else {
+      await api('POST', 'pacientes', body);
+      toast('Paciente creado correctamente', 'success');
+    }
+    closeModal();
+    loadPacientes();
+  } catch (e) {
+    if (e.errors) {
+      Object.entries(e.errors).forEach(([f, msg]) => showError(f, msg));
+    } else {
+      toast(e.message || 'Error al guardar', 'error');
+    }
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+}
+
+// ── DELETE ────────────────────────────────────────────────────────────────
+function confirmDelete(id, name) {
+  document.getElementById('confirm-text').textContent = `¿Eliminar a "${name}"? Esta acción no se puede deshacer.`;
+  document.getElementById('confirm-ok').onclick = () => deletePaciente(id);
+  openModal('modal-confirm');
+}
+
+async function deletePaciente(id) {
+  closeConfirm();
+  try {
+    await api('DELETE', `pacientes/${id}`);
+    toast('Paciente eliminado', 'success');
+    loadPacientes();
+  } catch (e) {
+    toast(e.message || 'Error al eliminar', 'error');
+  }
+}
+
+function closeConfirm() { closeModal('modal-confirm'); }
+
+// ── FOTO ──────────────────────────────────────────────────────────────────
+function handleFoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('Solo se permiten imágenes', 'error'); return; }
+  if (file.size > 2 * 1024 * 1024)   { toast('La imagen no debe superar 2 MB', 'error'); return; }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    fotoBase64 = ev.target.result;
+    const pw = document.getElementById('foto-preview-wrap');
+    pw.innerHTML = `<img src="${fotoBase64}" alt="foto" />`;
+    document.getElementById('btn-remove-foto').style.display = 'inline-flex';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeFoto() {
+  fotoBase64 = null;
+  document.getElementById('foto-preview-wrap').innerHTML = '📷';
+  document.getElementById('btn-remove-foto').style.display = 'none';
+  document.getElementById('foto-input').value = '';
+}
+
+// ── CLIENT VALIDATION ─────────────────────────────────────────────────────
+function validateClientSide() {
+  const e = {};
+  if (!getVal('f-tipo-doc'))   e['tipo-doc']   = 'Requerido';
+  if (!getVal('f-num-doc'))    e['num-doc']     = 'Requerido';
+  if (!getVal('f-nombre1').trim()) e['nombre1'] = 'Requerido';
+  if (!getVal('f-apellido1').trim()) e['apellido1'] = 'Requerido';
+  if (!getVal('f-genero'))     e['genero']      = 'Requerido';
+  if (!getVal('f-departamento')) e['departamento'] = 'Requerido';
+  if (!getVal('f-municipio'))  e['municipio']   = 'Requerido';
+
+  const correo = getVal('f-correo').trim();
+  if (!correo) {
+    e['correo'] = 'Requerido';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+    e['correo'] = 'Correo inválido';
+  }
+  return e;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function openModal(id = 'modal-paciente') {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id = 'modal-paciente') {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function clearForm() {
+  ['f-tipo-doc','f-num-doc','f-nombre1','f-nombre2','f-apellido1','f-apellido2','f-genero','f-correo','f-departamento'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const mun = document.getElementById('f-municipio');
+  mun.innerHTML = '<option value="">Seleccionar departamento…</option>';
+  mun.disabled  = true;
+  removeFoto();
+  clearErrors();
+}
+function clearErrors() {
+  document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
+  document.querySelectorAll('.form-control.error').forEach(el => el.classList.remove('error'));
+}
+function showError(field, msg) {
+  const errEl = document.getElementById(`err-${field}`);
+  if (errEl) errEl.textContent = msg;
+  const input = document.getElementById(`f-${field}`);
+  if (input) input.classList.add('error');
+}
+const getVal = id => (document.getElementById(id) || {}).value || '';
+const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function showSection(name) {
+  document.querySelectorAll('section[id^="section-"]').forEach(s => s.style.display = 'none');
+  document.querySelector(`#section-${name}`).style.display = 'block';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<span>${icons[type] || 'ℹ'}</span> ${escHtml(msg)}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ── API ───────────────────────────────────────────────────────────────────
+async function api(method, endpoint, body = null, withAuth = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (withAuth && token) headers['Authorization'] = `Bearer ${token}`;
+
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+
+  const [path, params] = endpoint.split('?');
+  let url = `${API_BASE}?route=${path}`;
+  if (params) url += `&${params}`;
+  if (withAuth && token) url += `&token=${token}`;
+
+  const res  = await fetch(url, opts);
+  const data = await res.json().catch(() => ({ error: 'Respuesta inválida' }));
+
+  if (!res.ok) {
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    if (data.errors) err.errors = data.errors;
+    throw err;
+  }
+  return data;
+}
+</script>
+</body>
+</html>
